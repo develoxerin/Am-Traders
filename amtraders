@@ -1,0 +1,914 @@
+import React, { useState, useEffect } from 'react';
+import { ShoppingCart, Heart, Star, Search, LogOut, LogIn, Menu, X, Home, Truck, Shield, Tag, ChevronDown } from 'lucide-react';
+
+const AMTradersEcommerce = () => {
+  const [currentPage, setCurrentPage] = useState('home');
+  const [user, setUser] = useState(null);
+  const [cart, setCart] = useState([]);
+  const [wishlist, setWishlist] = useState([]);
+  const [searchQuery, setSearchQuery] = useState('');
+  const [selectedCategory, setSelectedCategory] = useState('all');
+  const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  const [selectedProduct, setSelectedProduct] = useState(null);
+  const [reviews, setReviews] = useState({});
+  const [newReview, setNewReview] = useState({ rating: 5, comment: '', title: '' });
+
+  // Sample Product Database
+  const products = [
+    {
+      id: 1,
+      name: 'Fresh Vegetables Bundle',
+      category: 'vegetables',
+      price: 199,
+      originalPrice: 299,
+      image: '🥬',
+      rating: 4.5,
+      reviews: 45,
+      description: 'Mixed seasonal vegetables - Spinach, Tomato, Onion, Potato',
+      inStock: true
+    },
+    {
+      id: 2,
+      name: 'Premium Basmati Rice',
+      category: 'grains',
+      price: 340,
+      originalPrice: 450,
+      image: '🍚',
+      rating: 4.8,
+      reviews: 128,
+      description: 'Long grain basmati rice - Perfect for biryani and pulao',
+      inStock: true
+    },
+    {
+      id: 3,
+      name: 'Dairy Essentials Pack',
+      category: 'dairy',
+      price: 280,
+      originalPrice: 350,
+      image: '🥛',
+      rating: 4.3,
+      reviews: 67,
+      description: 'Fresh milk, butter, yogurt and paneer combo',
+      inStock: true
+    },
+    {
+      id: 4,
+      name: 'Premium Spice Masala Box',
+      category: 'spices',
+      price: 259,
+      originalPrice: 399,
+      image: '🌶️',
+      rating: 4.9,
+      reviews: 92,
+      description: 'Complete masala collection - Turmeric, Chili, Cumin, Coriander',
+      inStock: true
+    },
+    {
+      id: 5,
+      name: 'Assorted Snacks Pack',
+      category: 'snacks',
+      price: 425,
+      originalPrice: 500,
+      image: '🍪',
+      rating: 4.2,
+      reviews: 34,
+      description: 'Chips, biscuits, namkeen and cookies mix',
+      inStock: true
+    },
+    {
+      id: 6,
+      name: 'Fresh Fruits Bundle',
+      category: 'fruits',
+      price: 288,
+      originalPrice: 400,
+      image: '🍎',
+      rating: 4.6,
+      reviews: 78,
+      description: 'Bananas, apples, oranges and mangoes - Fresh daily',
+      inStock: true
+    },
+    {
+      id: 7,
+      name: 'Organic Tea Selection',
+      category: 'beverages',
+      price: 180,
+      originalPrice: 250,
+      image: '🍵',
+      rating: 4.7,
+      reviews: 56,
+      description: 'Assorted green tea, black tea and herbal teas',
+      inStock: true
+    },
+    {
+      id: 8,
+      name: 'Premium Coffee Blend',
+      category: 'beverages',
+      price: 350,
+      originalPrice: 450,
+      image: '☕',
+      rating: 4.8,
+      reviews: 89,
+      description: 'Arabica and Robusta coffee beans blend',
+      inStock: true
+    },
+    {
+      id: 9,
+      name: 'Cooking Oil Pack',
+      category: 'oils',
+      price: 420,
+      originalPrice: 550,
+      image: '🫗',
+      rating: 4.4,
+      reviews: 41,
+      description: 'Pure coconut oil, sunflower oil and groundnut oil',
+      inStock: true
+    },
+    {
+      id: 10,
+      name: 'Whole Wheat Flour',
+      category: 'grains',
+      price: 95,
+      originalPrice: 140,
+      image: '🌾',
+      rating: 4.5,
+      reviews: 63,
+      description: '5kg pack of premium whole wheat flour',
+      inStock: true
+    },
+    {
+      id: 11,
+      name: 'Honey Premium',
+      category: 'grocery',
+      price: 320,
+      originalPrice: 400,
+      image: '🍯',
+      rating: 4.9,
+      reviews: 112,
+      description: 'Pure forest honey - 500ml bottle',
+      inStock: true
+    },
+    {
+      id: 12,
+      name: 'Cheese Variety Pack',
+      category: 'dairy',
+      price: 450,
+      originalPrice: 600,
+      image: '🧀',
+      rating: 4.6,
+      reviews: 45,
+      description: 'Mozzarella, cheddar and paneer cheese',
+      inStock: true
+    }
+  ];
+
+  const categories = [
+    { id: 'all', name: 'All Products', icon: '🏪' },
+    { id: 'vegetables', name: 'Vegetables', icon: '🥬' },
+    { id: 'fruits', name: 'Fruits', icon: '🍎' },
+    { id: 'dairy', name: 'Dairy', icon: '🥛' },
+    { id: 'grains', name: 'Grains', icon: '🍚' },
+    { id: 'spices', name: 'Spices', icon: '🌶️' },
+    { id: 'beverages', name: 'Beverages', icon: '☕' },
+    { id: 'snacks', name: 'Snacks', icon: '🍪' }
+  ];
+
+  // Filter products
+  const filteredProducts = products.filter(product => {
+    const matchesCategory = selectedCategory === 'all' || product.category === selectedCategory;
+    const matchesSearch = product.name.toLowerCase().includes(searchQuery.toLowerCase());
+    return matchesCategory && matchesSearch;
+  });
+
+  // Add to cart
+  const addToCart = (product) => {
+    const existingItem = cart.find(item => item.id === product.id);
+    if (existingItem) {
+      setCart(cart.map(item =>
+        item.id === product.id
+          ? { ...item, quantity: item.quantity + 1 }
+          : item
+      ));
+    } else {
+      setCart([...cart, { ...product, quantity: 1 }]);
+    }
+  };
+
+  // Remove from cart
+  const removeFromCart = (productId) => {
+    setCart(cart.filter(item => item.id !== productId));
+  };
+
+  // Toggle wishlist
+  const toggleWishlist = (product) => {
+    if (wishlist.find(item => item.id === product.id)) {
+      setWishlist(wishlist.filter(item => item.id !== product.id));
+    } else {
+      setWishlist([...wishlist, product]);
+    }
+  };
+
+  // Add review
+  const addReview = (productId) => {
+    setReviews({
+      ...reviews,
+      [productId]: [...(reviews[productId] || []), { ...newReview, user: user?.name || 'Guest' }]
+    });
+    setNewReview({ rating: 5, comment: '', title: '' });
+  };
+
+  // Calculate cart total
+  const cartTotal = cart.reduce((sum, item) => sum + (item.price * item.quantity), 0);
+
+  // Login function
+  const handleLogin = (name) => {
+    setUser({ name, email: `${name.toLowerCase()}@example.com` });
+    setCurrentPage('home');
+  };
+
+  return (
+    <div className="min-h-screen bg-gray-50" style={{ fontFamily: "'Nohemi', sans-serif" }}>
+      {/* Header */}
+      <header className="sticky top-0 z-50 bg-gradient-to-r from-red-600 via-orange-500 to-yellow-500 shadow-lg">
+        <div className="max-w-7xl mx-auto px-4 py-4 flex justify-between items-center">
+          <div className="flex items-center gap-2">
+            <span className="text-3xl">🛒</span>
+            <div>
+              <h1 className="text-2xl sm:text-3xl font-black text-white">AM TRADERS</h1>
+              <p className="text-xs text-orange-50 font-bold">Hypermarket Online</p>
+            </div>
+          </div>
+
+          {/* Desktop Navigation */}
+          <nav className="hidden md:flex items-center gap-6">
+            <button
+              onClick={() => setCurrentPage('home')}
+              className={`font-bold transition-all ${currentPage === 'home' ? 'text-white border-b-2 border-white' : 'text-orange-50 hover:text-white'}`}
+            >
+              Shop
+            </button>
+            <button
+              onClick={() => setCurrentPage('wishlist')}
+              className={`font-bold transition-all ${currentPage === 'wishlist' ? 'text-white border-b-2 border-white' : 'text-orange-50 hover:text-white'}`}
+            >
+              ❤️ Wishlist ({wishlist.length})
+            </button>
+            <button
+              onClick={() => setCurrentPage('cart')}
+              className="relative font-bold text-orange-50 hover:text-white transition-all"
+            >
+              <ShoppingCart className="w-6 h-6" />
+              {cart.length > 0 && (
+                <span className="absolute -top-2 -right-2 bg-red-500 text-white text-xs font-black rounded-full w-5 h-5 flex items-center justify-center">
+                  {cart.length}
+                </span>
+              )}
+            </button>
+            {user ? (
+              <div className="flex items-center gap-3">
+                <span className="text-white font-bold">👤 {user.name}</span>
+                <button
+                  onClick={() => setUser(null)}
+                  className="bg-red-700 text-white px-3 py-1 rounded font-bold hover:bg-red-800"
+                >
+                  Logout
+                </button>
+              </div>
+            ) : (
+              <button
+                onClick={() => setCurrentPage('login')}
+                className="bg-white text-orange-600 px-4 py-1 rounded font-bold hover:bg-gray-100"
+              >
+                Login
+              </button>
+            )}
+          </nav>
+
+          {/* Mobile Menu Button */}
+          <button
+            onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
+            className="md:hidden text-white text-2xl"
+          >
+            {mobileMenuOpen ? <X /> : <Menu />}
+          </button>
+        </div>
+
+        {/* Mobile Menu */}
+        {mobileMenuOpen && (
+          <div className="md:hidden bg-red-700 p-4 space-y-2">
+            <button
+              onClick={() => { setCurrentPage('home'); setMobileMenuOpen(false); }}
+              className="block w-full text-left text-white font-bold py-2"
+            >
+              Shop
+            </button>
+            <button
+              onClick={() => { setCurrentPage('wishlist'); setMobileMenuOpen(false); }}
+              className="block w-full text-left text-white font-bold py-2"
+            >
+              Wishlist ({wishlist.length})
+            </button>
+            <button
+              onClick={() => { setCurrentPage('cart'); setMobileMenuOpen(false); }}
+              className="block w-full text-left text-white font-bold py-2"
+            >
+              Cart ({cart.length})
+            </button>
+            {user ? (
+              <button
+                onClick={() => { setUser(null); setMobileMenuOpen(false); }}
+                className="block w-full text-left text-white font-bold py-2"
+              >
+                Logout ({user.name})
+              </button>
+            ) : (
+              <button
+                onClick={() => { setCurrentPage('login'); setMobileMenuOpen(false); }}
+                className="block w-full text-left text-white font-bold py-2"
+              >
+                Login
+              </button>
+            )}
+          </div>
+        )}
+      </header>
+
+      {/* Main Content */}
+      <main className="max-w-7xl mx-auto px-4 py-8">
+
+        {/* HOME PAGE - SHOP */}
+        {currentPage === 'home' && (
+          <div className="animate-fadeIn">
+            {/* Search Bar */}
+            <div className="mb-8 flex gap-4">
+              <div className="flex-1 relative">
+                <Search className="absolute left-4 top-3 text-gray-400 w-5 h-5" />
+                <input
+                  type="text"
+                  placeholder="Search products..."
+                  value={searchQuery}
+                  onChange={(e) => setSearchQuery(e.target.value)}
+                  className="w-full pl-12 pr-4 py-3 border-2 border-orange-300 rounded-lg font-bold focus:outline-none focus:border-orange-500"
+                />
+              </div>
+            </div>
+
+            {/* Category Filter */}
+            <div className="mb-8 overflow-x-auto pb-4">
+              <div className="flex gap-3 min-w-max">
+                {categories.map(cat => (
+                  <button
+                    key={cat.id}
+                    onClick={() => setSelectedCategory(cat.id)}
+                    className={`px-6 py-3 rounded-full font-bold whitespace-nowrap transition-all ${
+                      selectedCategory === cat.id
+                        ? 'bg-gradient-to-r from-red-500 to-orange-500 text-white shadow-lg'
+                        : 'bg-white text-gray-700 border-2 border-gray-200 hover:border-orange-500'
+                    }`}
+                  >
+                    {cat.icon} {cat.name}
+                  </button>
+                ))}
+              </div>
+            </div>
+
+            {/* Products Grid */}
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6 mb-12">
+              {filteredProducts.map(product => (
+                <div
+                  key={product.id}
+                  className="bg-white rounded-lg shadow-md hover:shadow-xl transition-all overflow-hidden group"
+                >
+                  {/* Product Image */}
+                  <div className="bg-gradient-to-br from-orange-100 to-red-100 p-8 text-6xl flex items-center justify-center relative overflow-hidden h-40">
+                    <span className="text-5xl group-hover:scale-110 transition-transform">
+                      {product.image}
+                    </span>
+                    {product.originalPrice > product.price && (
+                      <div className="absolute top-2 right-2 bg-red-500 text-white px-2 py-1 rounded font-bold text-sm">
+                        -{Math.round(((product.originalPrice - product.price) / product.originalPrice) * 100)}%
+                      </div>
+                    )}
+                  </div>
+
+                  {/* Product Info */}
+                  <div className="p-4">
+                    <h3 className="font-black text-lg mb-2 text-gray-800">{product.name}</h3>
+
+                    {/* Rating */}
+                    <div className="flex items-center gap-2 mb-3">
+                      <div className="flex text-yellow-400">
+                        {[...Array(5)].map((_, i) => (
+                          <Star
+                            key={i}
+                            className={`w-4 h-4 ${i < Math.floor(product.rating) ? 'fill-current' : ''}`}
+                          />
+                        ))}
+                      </div>
+                      <span className="text-sm text-gray-600 font-bold">({product.reviews})</span>
+                    </div>
+
+                    {/* Price */}
+                    <div className="flex gap-2 items-baseline mb-4">
+                      <span className="text-2xl font-black text-red-600">₹{product.price}</span>
+                      {product.originalPrice > product.price && (
+                        <span className="text-sm line-through text-gray-500">₹{product.originalPrice}</span>
+                      )}
+                    </div>
+
+                    {/* Buttons */}
+                    <div className="flex gap-2">
+                      <button
+                        onClick={() => addToCart(product)}
+                        className="flex-1 bg-gradient-to-r from-red-500 to-orange-500 text-white font-bold py-2 rounded hover:from-red-600 hover:to-orange-600 transition-all"
+                      >
+                        Add to Cart
+                      </button>
+                      <button
+                        onClick={() => toggleWishlist(product)}
+                        className={`px-4 py-2 rounded font-bold transition-all ${
+                          wishlist.find(item => item.id === product.id)
+                            ? 'bg-red-100 text-red-600'
+                            : 'bg-gray-100 text-gray-600 hover:bg-red-50'
+                        }`}
+                      >
+                        ❤️
+                      </button>
+                    </div>
+
+                    {/* View Details */}
+                    <button
+                      onClick={() => setSelectedProduct(product)}
+                      className="w-full mt-3 text-center text-orange-600 font-bold hover:text-orange-700 text-sm"
+                    >
+                      View Details & Reviews →
+                    </button>
+                  </div>
+                </div>
+              ))}
+            </div>
+          </div>
+        )}
+
+        {/* PRODUCT DETAILS - REVIEWS PAGE */}
+        {selectedProduct && (
+          <div className="fixed inset-0 bg-black bg-opacity-50 z-50 overflow-y-auto">
+            <div className="min-h-screen flex items-center justify-center p-4">
+              <div className="bg-white rounded-xl max-w-2xl w-full p-8 shadow-2xl max-h-96 overflow-y-auto">
+                <button
+                  onClick={() => setSelectedProduct(null)}
+                  className="float-right text-2xl font-bold text-gray-500 hover:text-gray-700"
+                >
+                  ✕
+                </button>
+
+                <div className="flex gap-6 mb-6">
+                  <div className="text-6xl bg-orange-100 p-8 rounded-lg">
+                    {selectedProduct.image}
+                  </div>
+                  <div className="flex-1">
+                    <h2 className="text-2xl font-black mb-2">{selectedProduct.name}</h2>
+                    <p className="text-gray-600 mb-4">{selectedProduct.description}</p>
+
+                    <div className="flex items-center gap-2 mb-4">
+                      <div className="flex text-yellow-400">
+                        {[...Array(5)].map((_, i) => (
+                          <Star
+                            key={i}
+                            className={`w-5 h-5 ${i < Math.floor(selectedProduct.rating) ? 'fill-current' : ''}`}
+                          />
+                        ))}
+                      </div>
+                      <span className="font-bold">({selectedProduct.reviews} reviews)</span>
+                    </div>
+
+                    <div className="flex gap-2 items-baseline mb-4">
+                      <span className="text-3xl font-black text-red-600">₹{selectedProduct.price}</span>
+                      <span className="line-through text-gray-500">₹{selectedProduct.originalPrice}</span>
+                    </div>
+
+                    <button
+                      onClick={() => { addToCart(selectedProduct); setSelectedProduct(null); }}
+                      className="w-full bg-gradient-to-r from-red-500 to-orange-500 text-white font-black py-3 rounded-lg hover:from-red-600 hover:to-orange-600"
+                    >
+                      Add to Cart
+                    </button>
+                  </div>
+                </div>
+
+                {/* Reviews Section */}
+                <div className="border-t-2 pt-6">
+                  <h3 className="text-xl font-black mb-4">Customer Reviews</h3>
+
+                  {user && (
+                    <div className="bg-gray-50 p-4 rounded-lg mb-6">
+                      <input
+                        type="text"
+                        placeholder="Review title"
+                        value={newReview.title}
+                        onChange={(e) => setNewReview({ ...newReview, title: e.target.value })}
+                        className="w-full p-2 border rounded mb-2 font-bold"
+                      />
+                      <textarea
+                        placeholder="Your review..."
+                        value={newReview.comment}
+                        onChange={(e) => setNewReview({ ...newReview, comment: e.target.value })}
+                        className="w-full p-2 border rounded mb-2 font-semibold"
+                        rows="3"
+                      />
+                      <div className="flex justify-between items-center">
+                        <select
+                          value={newReview.rating}
+                          onChange={(e) => setNewReview({ ...newReview, rating: parseInt(e.target.value) })}
+                          className="p-2 border rounded font-bold"
+                        >
+                          {[1, 2, 3, 4, 5].map(r => (
+                            <option key={r} value={r}>{r} ⭐</option>
+                          ))}
+                        </select>
+                        <button
+                          onClick={() => addReview(selectedProduct.id)}
+                          className="bg-orange-500 text-white px-6 py-2 rounded font-bold hover:bg-orange-600"
+                        >
+                          Post Review
+                        </button>
+                      </div>
+                    </div>
+                  )}
+
+                  {!user && (
+                    <p className="text-gray-600 font-bold mb-4">Login to write a review</p>
+                  )}
+
+                  <div className="space-y-3 max-h-48 overflow-y-auto">
+                    {(reviews[selectedProduct.id] || []).map((review, idx) => (
+                      <div key={idx} className="border-l-4 border-orange-500 pl-4 py-2">
+                        <div className="flex justify-between items-start">
+                          <div>
+                            <h4 className="font-black">{review.title}</h4>
+                            <p className="text-sm text-gray-600 font-semibold">{review.user}</p>
+                          </div>
+                          <span className="text-yellow-400">{'⭐'.repeat(review.rating)}</span>
+                        </div>
+                        <p className="text-gray-700 text-sm font-semibold mt-1">{review.comment}</p>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        )}
+
+        {/* CART PAGE */}
+        {currentPage === 'cart' && (
+          <div className="animate-fadeIn">
+            <h2 className="text-3xl font-black mb-6">Shopping Cart ({cart.length})</h2>
+
+            {cart.length === 0 ? (
+              <div className="text-center py-12 bg-white rounded-lg">
+                <ShoppingCart className="w-16 h-16 mx-auto text-gray-300 mb-4" />
+                <p className="text-gray-600 font-bold text-lg mb-4">Your cart is empty</p>
+                <button
+                  onClick={() => setCurrentPage('home')}
+                  className="bg-orange-500 text-white px-6 py-3 rounded font-bold hover:bg-orange-600"
+                >
+                  Continue Shopping
+                </button>
+              </div>
+            ) : (
+              <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
+                {/* Cart Items */}
+                <div className="lg:col-span-2 space-y-4">
+                  {cart.map(item => (
+                    <div key={item.id} className="bg-white p-4 rounded-lg flex gap-4 items-center">
+                      <div className="text-5xl">{item.image}</div>
+                      <div className="flex-1">
+                        <h3 className="font-black text-lg">{item.name}</h3>
+                        <p className="text-2xl font-black text-red-600">₹{item.price}</p>
+                      </div>
+                      <div className="flex items-center gap-2">
+                        <button
+                          onClick={() => {
+                            const newCart = cart.map(i =>
+                              i.id === item.id && i.quantity > 1
+                                ? { ...i, quantity: i.quantity - 1 }
+                                : i
+                            );
+                            setCart(newCart);
+                          }}
+                          className="px-3 py-1 bg-gray-200 rounded font-bold hover:bg-gray-300"
+                        >
+                          −
+                        </button>
+                        <span className="px-4 font-black">{item.quantity}</span>
+                        <button
+                          onClick={() => {
+                            const newCart = cart.map(i =>
+                              i.id === item.id
+                                ? { ...i, quantity: i.quantity + 1 }
+                                : i
+                            );
+                            setCart(newCart);
+                          }}
+                          className="px-3 py-1 bg-gray-200 rounded font-bold hover:bg-gray-300"
+                        >
+                          +
+                        </button>
+                      </div>
+                      <button
+                        onClick={() => removeFromCart(item.id)}
+                        className="px-4 py-2 bg-red-100 text-red-600 rounded font-bold hover:bg-red-200"
+                      >
+                        Remove
+                      </button>
+                    </div>
+                  ))}
+                </div>
+
+                {/* Cart Summary */}
+                <div className="bg-gradient-to-br from-orange-50 to-red-50 p-6 rounded-lg h-fit sticky top-24">
+                  <h3 className="text-xl font-black mb-4">Order Summary</h3>
+
+                  <div className="space-y-3 border-b-2 border-orange-200 pb-4 mb-4">
+                    <div className="flex justify-between font-bold">
+                      <span>Subtotal:</span>
+                      <span>₹{cartTotal}</span>
+                    </div>
+                    <div className="flex justify-between font-bold text-green-600">
+                      <span>Delivery:</span>
+                      <span>FREE</span>
+                    </div>
+                  </div>
+
+                  <div className="flex justify-between text-2xl font-black mb-6">
+                    <span>Total:</span>
+                    <span className="text-red-600">₹{cartTotal}</span>
+                  </div>
+
+                  <button
+                    onClick={() => setCurrentPage('payment')}
+                    className="w-full bg-gradient-to-r from-red-500 to-orange-500 text-white font-black py-4 rounded-lg hover:from-red-600 hover:to-orange-600 transition-all"
+                  >
+                    Proceed to Checkout
+                  </button>
+
+                  <p className="text-center text-sm text-gray-600 font-semibold mt-4">
+                    ✓ Secure Payment  ✓ Cash on Delivery  ✓ Free Returns
+                  </p>
+                </div>
+              </div>
+            )}
+          </div>
+        )}
+
+        {/* WISHLIST PAGE */}
+        {currentPage === 'wishlist' && (
+          <div className="animate-fadeIn">
+            <h2 className="text-3xl font-black mb-6">My Wishlist ({wishlist.length})</h2>
+
+            {wishlist.length === 0 ? (
+              <div className="text-center py-12 bg-white rounded-lg">
+                <Heart className="w-16 h-16 mx-auto text-gray-300 mb-4" />
+                <p className="text-gray-600 font-bold text-lg mb-4">Your wishlist is empty</p>
+                <button
+                  onClick={() => setCurrentPage('home')}
+                  className="bg-orange-500 text-white px-6 py-3 rounded font-bold hover:bg-orange-600"
+                >
+                  Continue Shopping
+                </button>
+              </div>
+            ) : (
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6">
+                {wishlist.map(product => (
+                  <div key={product.id} className="bg-white rounded-lg shadow-md hover:shadow-xl transition-all overflow-hidden">
+                    <div className="bg-gradient-to-br from-red-100 to-orange-100 p-8 text-5xl flex items-center justify-center h-40">
+                      {product.image}
+                    </div>
+                    <div className="p-4">
+                      <h3 className="font-black text-lg mb-2">{product.name}</h3>
+                      <div className="flex gap-2 items-baseline mb-4">
+                        <span className="text-2xl font-black text-red-600">₹{product.price}</span>
+                        <span className="text-sm line-through text-gray-500">₹{product.originalPrice}</span>
+                      </div>
+                      <div className="flex gap-2">
+                        <button
+                          onClick={() => addToCart(product)}
+                          className="flex-1 bg-gradient-to-r from-red-500 to-orange-500 text-white font-bold py-2 rounded hover:from-red-600 hover:to-orange-600"
+                        >
+                          Add to Cart
+                        </button>
+                        <button
+                          onClick={() => toggleWishlist(product)}
+                          className="px-4 py-2 bg-red-100 text-red-600 rounded font-bold hover:bg-red-200"
+                        >
+                          ✕
+                        </button>
+                      </div>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            )}
+          </div>
+        )}
+
+        {/* LOGIN PAGE */}
+        {currentPage === 'login' && (
+          <div className="animate-fadeIn max-w-md mx-auto">
+            <div className="bg-white p-8 rounded-lg shadow-lg">
+              <h2 className="text-3xl font-black mb-6 text-center">Login</h2>
+
+              <div className="space-y-4">
+                <input
+                  type="text"
+                  placeholder="Enter your name"
+                  id="loginName"
+                  className="w-full p-3 border-2 border-gray-300 rounded-lg font-bold focus:border-orange-500 focus:outline-none"
+                />
+                <input
+                  type="email"
+                  placeholder="Enter your email"
+                  className="w-full p-3 border-2 border-gray-300 rounded-lg font-bold focus:border-orange-500 focus:outline-none"
+                />
+                <input
+                  type="password"
+                  placeholder="Enter password"
+                  className="w-full p-3 border-2 border-gray-300 rounded-lg font-bold focus:border-orange-500 focus:outline-none"
+                />
+
+                <button
+                  onClick={() => {
+                    const name = document.getElementById('loginName').value || 'Customer';
+                    handleLogin(name);
+                  }}
+                  className="w-full bg-gradient-to-r from-red-500 to-orange-500 text-white font-black py-3 rounded-lg hover:from-red-600 hover:to-orange-600"
+                >
+                  Login
+                </button>
+
+                <button
+                  onClick={() => setCurrentPage('home')}
+                  className="w-full text-center text-gray-600 font-bold hover:text-orange-600"
+                >
+                  Continue as Guest
+                </button>
+              </div>
+            </div>
+          </div>
+        )}
+
+        {/* PAYMENT PAGE */}
+        {currentPage === 'payment' && (
+          <div className="animate-fadeIn max-w-2xl mx-auto">
+            <div className="bg-white p-8 rounded-lg shadow-lg">
+              <h2 className="text-3xl font-black mb-6">Checkout</h2>
+
+              {/* Order Summary */}
+              <div className="mb-8 p-4 bg-gray-50 rounded-lg">
+                <h3 className="font-black text-lg mb-4">Order Summary</h3>
+                <div className="space-y-2">
+                  {cart.map(item => (
+                    <div key={item.id} className="flex justify-between font-bold">
+                      <span>{item.name} × {item.quantity}</span>
+                      <span>₹{item.price * item.quantity}</span>
+                    </div>
+                  ))}
+                </div>
+                <div className="border-t-2 mt-4 pt-4 flex justify-between text-xl font-black">
+                  <span>Total:</span>
+                  <span className="text-red-600">₹{cartTotal}</span>
+                </div>
+              </div>
+
+              {/* Delivery Address */}
+              <div className="mb-8">
+                <h3 className="font-black text-lg mb-4">Delivery Address</h3>
+                <div className="space-y-3">
+                  <input
+                    type="text"
+                    placeholder="Full Name"
+                    className="w-full p-3 border-2 border-gray-300 rounded-lg font-bold"
+                  />
+                  <input
+                    type="text"
+                    placeholder="Phone Number"
+                    className="w-full p-3 border-2 border-gray-300 rounded-lg font-bold"
+                  />
+                  <textarea
+                    placeholder="Full Address"
+                    rows="3"
+                    className="w-full p-3 border-2 border-gray-300 rounded-lg font-bold"
+                  />
+                </div>
+              </div>
+
+              {/* Payment Method */}
+              <div className="mb-8">
+                <h3 className="font-black text-lg mb-4">Payment Method</h3>
+                <div className="space-y-2">
+                  <label className="flex items-center p-3 border-2 border-orange-300 rounded-lg cursor-pointer bg-orange-50">
+                    <input type="radio" name="payment" defaultChecked className="mr-3" />
+                    <span className="font-bold flex-1">💳 Credit/Debit Card</span>
+                  </label>
+                  <label className="flex items-center p-3 border-2 border-gray-300 rounded-lg cursor-pointer">
+                    <input type="radio" name="payment" className="mr-3" />
+                    <span className="font-bold flex-1">📱 UPI Payment</span>
+                  </label>
+                  <label className="flex items-center p-3 border-2 border-gray-300 rounded-lg cursor-pointer">
+                    <input type="radio" name="payment" className="mr-3" />
+                    <span className="font-bold flex-1">💵 Cash on Delivery</span>
+                  </label>
+                </div>
+              </div>
+
+              {/* Action Buttons */}
+              <div className="flex gap-4">
+                <button
+                  onClick={() => setCurrentPage('cart')}
+                  className="flex-1 border-2 border-gray-300 text-gray-700 font-black py-3 rounded-lg hover:bg-gray-50"
+                >
+                  Back to Cart
+                </button>
+                <button
+                  onClick={() => {
+                    alert(`✅ Order placed for ₹${cartTotal}!\n\nThank you for shopping at AM TRADERS!\n\nNote: This is a demo. Payment integration with Razorpay/Stripe to be added.`);
+                    setCart([]);
+                    setCurrentPage('home');
+                  }}
+                  className="flex-1 bg-gradient-to-r from-green-500 to-emerald-500 text-white font-black py-3 rounded-lg hover:from-green-600 hover:to-emerald-600"
+                >
+                  Place Order
+                </button>
+              </div>
+            </div>
+          </div>
+        )}
+
+      </main>
+
+      {/* Footer */}
+      <footer className="bg-gray-900 text-white mt-16 py-12">
+        <div className="max-w-7xl mx-auto px-4">
+          <div className="grid grid-cols-1 md:grid-cols-4 gap-8 mb-8">
+            <div>
+              <h3 className="text-xl font-black mb-4">🛒 AM TRADERS</h3>
+              <p className="text-gray-400 font-semibold">Quality groceries delivered to your doorstep</p>
+            </div>
+            <div>
+              <h4 className="font-black mb-4">Quick Links</h4>
+              <ul className="space-y-2 text-gray-400 font-semibold">
+                <li>About Us</li>
+                <li>Contact Us</li>
+                <li>Careers</li>
+              </ul>
+            </div>
+            <div>
+              <h4 className="font-black mb-4">Support</h4>
+              <ul className="space-y-2 text-gray-400 font-semibold">
+                <li>FAQs</li>
+                <li>Returns</li>
+                <li>Track Order</li>
+              </ul>
+            </div>
+            <div>
+              <h4 className="font-black mb-4">Follow Us</h4>
+              <ul className="space-y-2 text-gray-400 font-semibold">
+                <li>Facebook</li>
+                <li>Instagram</li>
+                <li>Twitter</li>
+              </ul>
+            </div>
+          </div>
+          <div className="border-t border-gray-800 pt-8 text-center text-gray-400 font-semibold">
+            <p>© 2024 AM TRADERS. All rights reserved.</p>
+          </div>
+        </div>
+      </footer>
+
+      <style>{`
+        @import url('https://fonts.googleapis.com/css2?family=Nohemi:wght@400;500;600;700;800;900&display=swap');
+
+        @keyframes fadeIn {
+          from {
+            opacity: 0;
+            transform: translateY(10px);
+          }
+          to {
+            opacity: 1;
+            transform: translateY(0);
+          }
+        }
+
+        .animate-fadeIn {
+          animation: fadeIn 0.4s ease-out;
+        }
+
+        * {
+          font-family: 'Nohemi', sans-serif;
+        }
+      `}</style>
+    </div>
+  );
+};
+
+export default AMTradersEcommerce;
